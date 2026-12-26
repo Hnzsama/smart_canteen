@@ -9,6 +9,7 @@ use App\Models\Menu;
 use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,10 +35,10 @@ class CatalogController extends Controller
         $categoryId = $request->query('category_id');
         $globalCategory = $request->query('global_category');
 
-        $tenants = Tenant::query()
+        $tenants = Cache::remember('catalog:tenants', 60, fn () => Tenant::query()
             ->where('is_active', true)
             ->withCount('orders')
-            ->get(['id', 'name', 'slug', 'description', 'image', 'banner_image', 'logo_image', 'phone', 'opening_hours', 'is_open', 'rating', 'reviews_count'])
+            ->get(['id', 'name', 'slug', 'description', 'image', 'banner_image', 'logo_image', 'phone', 'opening_hours', 'is_open', 'rating', 'reviews_count', 'midtrans_is_active', 'midtrans_server_key', 'midtrans_client_key'])
             ->map(fn (Tenant $t) => [
                 'id' => $t->id,
                 'name' => $t->name,
@@ -52,53 +53,67 @@ class CatalogController extends Controller
                 'rating' => (float) ($t->rating ?? 5.0),
                 'reviews_count' => (int) ($t->reviews_count ?? 0),
                 'orders_count' => (int) ($t->orders_count ?? 0),
-            ]);
+                'has_midtrans' => $t->hasActiveMidtrans(),
+            ])
+            ->all());
 
-        $categories = Category::query()
-            ->get(['id', 'tenant_id', 'name', 'slug']);
+        $categories = Cache::remember('catalog:categories', 60, fn () => Category::query()
+            ->get(['id', 'tenant_id', 'name', 'slug'])
+            ->all());
 
-        $menusQuery = Menu::query()
-            ->where('is_available', true)
-            ->with(['tenant:id,name,slug,logo_image,image,is_open', 'category:id,name']);
+        $hasFilters = ($tenantId && is_numeric($tenantId))
+            || ($categoryId && is_numeric($categoryId))
+            || ($globalCategory && $globalCategory !== 'all')
+            || ! empty($search);
 
-        if ($tenantId && is_numeric($tenantId)) {
-            $menusQuery->where('tenant_id', (int) $tenantId);
-        }
+        $buildMenus = function () use ($tenantId, $categoryId, $globalCategory, $search) {
+            $menusQuery = Menu::query()
+                ->where('is_available', true)
+                ->with(['tenant:id,name,slug,logo_image,image,is_open', 'category:id,name']);
 
-        if ($categoryId && is_numeric($categoryId)) {
-            $menusQuery->where('category_id', (int) $categoryId);
-        }
+            if ($tenantId && is_numeric($tenantId)) {
+                $menusQuery->where('tenant_id', (int) $tenantId);
+            }
 
-        if ($globalCategory && $globalCategory !== 'all') {
-            $menusQuery->where('global_category', $globalCategory);
-        }
+            if ($categoryId && is_numeric($categoryId)) {
+                $menusQuery->where('category_id', (int) $categoryId);
+            }
 
-        if (! empty($search)) {
-            $menusQuery->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
+            if ($globalCategory && $globalCategory !== 'all') {
+                $menusQuery->where('global_category', $globalCategory);
+            }
 
-        $menus = $menusQuery->latest('id')->get()->map(fn (Menu $m) => [
-            'id' => $m->id,
-            'tenant_id' => $m->tenant_id,
-            'tenant_name' => $m->tenant?->name ?? 'Stand Kantin',
-            'tenant_slug' => $m->tenant?->slug ?? '',
-            'tenant_logo' => $m->tenant?->logo_image ?? $m->tenant?->image ?? '',
-            'is_tenant_open' => (bool) ($m->tenant?->is_open ?? true),
-            'category_id' => $m->category_id,
-            'category_name' => $m->category?->name ?? 'Menu',
-            'global_category' => $m->global_category ?? 'makanan',
-            'name' => $m->name,
-            'description' => $m->description,
-            'price' => (float) $m->price,
-            'original_price' => $m->original_price ? (float) $m->original_price : null,
-            'image' => $m->image,
-            'is_recommended' => (bool) $m->is_recommended,
-            'estimated_time' => $m->estimated_time ?? 15,
-            'options' => $m->options ?? [],
-        ]);
+            if (! empty($search)) {
+                $menusQuery->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            }
+
+            return $menusQuery->latest('id')->get()->map(fn (Menu $m) => [
+                'id' => $m->id,
+                'tenant_id' => $m->tenant_id,
+                'tenant_name' => $m->tenant?->name ?? 'Stand Kantin',
+                'tenant_slug' => $m->tenant?->slug ?? '',
+                'tenant_logo' => $m->tenant?->logo_image ?? $m->tenant?->image ?? '',
+                'is_tenant_open' => (bool) ($m->tenant?->is_open ?? true),
+                'category_id' => $m->category_id,
+                'category_name' => $m->category?->name ?? 'Menu',
+                'global_category' => $m->global_category ?? 'makanan',
+                'name' => $m->name,
+                'description' => $m->description,
+                'price' => (float) $m->price,
+                'original_price' => $m->original_price ? (float) $m->original_price : null,
+                'image' => $m->image,
+                'is_recommended' => (bool) $m->is_recommended,
+                'estimated_time' => $m->estimated_time ?? 15,
+                'options' => $m->options ?? [],
+            ])->all();
+        };
+
+        $menus = $hasFilters
+            ? $buildMenus()
+            : Cache::remember('catalog:menus:all', 60, $buildMenus);
 
         $userFavorites = $user?->favoriteMenus()->pluck('menus.id')->toArray() ?? [];
 
@@ -179,6 +194,7 @@ class CatalogController extends Controller
                 'rating' => (float) ($tenant->rating ?? 5.0),
                 'reviews_count' => (int) ($tenant->reviews_count ?? 0),
                 'orders_count' => (int) ($tenant->orders_count ?? 0),
+                'has_midtrans' => $tenant->hasActiveMidtrans(),
             ],
             'categories' => $categories,
             'menus' => $menus,

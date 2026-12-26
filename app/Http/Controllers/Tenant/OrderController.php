@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Tenant;
+use App\Services\WebPushService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -33,7 +34,9 @@ class OrderController extends Controller
                 ->where('tenant_id', $tenantId)
                 ->with(['user:id,name,email', 'items']);
 
-            if ($statusFilter !== 'all' && OrderStatus::tryFrom($statusFilter)) {
+            if ($statusFilter === 'pending') {
+                $query->whereIn('status', [OrderStatus::Pending, OrderStatus::Paid]);
+            } elseif ($statusFilter !== 'all' && OrderStatus::tryFrom($statusFilter)) {
                 $query->where('status', $statusFilter);
             }
 
@@ -84,7 +87,7 @@ class OrderController extends Controller
             $baseTenantQuery = Order::query()->where('tenant_id', $tenantId);
             $counts = [
                 'total' => (clone $baseTenantQuery)->count(),
-                'pending' => (clone $baseTenantQuery)->where('status', OrderStatus::Pending)->count(),
+                'pending' => (clone $baseTenantQuery)->whereIn('status', [OrderStatus::Pending, OrderStatus::Paid])->count(),
                 'processing' => (clone $baseTenantQuery)->where('status', OrderStatus::Processing)->count(),
                 'ready' => (clone $baseTenantQuery)->where('status', OrderStatus::Ready)->count(),
                 'completed' => (clone $baseTenantQuery)->where('status', OrderStatus::Completed)->count(),
@@ -164,6 +167,8 @@ class OrderController extends Controller
             }
 
             $order->update($updateData);
+
+            app(WebPushService::class)->notifyStudentOrderStatus($order, $newStatus);
 
             $toast = [
                 'type' => 'success',
@@ -336,6 +341,10 @@ class OrderController extends Controller
             }
 
             $order->update($updateData);
+
+            if (isset($updateData['status'])) {
+                app(WebPushService::class)->notifyStudentOrderStatus($order, $updateData['status']);
+            }
 
             $formattedTotal = 'Rp '.number_format($order->total_amount, 0, ',', '.');
             $toast = [

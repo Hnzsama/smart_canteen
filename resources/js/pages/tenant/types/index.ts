@@ -62,7 +62,7 @@ export type TenantOrderDetailItem = {
     payment_method_label: string;
     payment_status: 'pending' | 'paid' | 'failed' | 'refunded' | string;
     payment_status_label: string;
-    status: 'pending' | 'processing' | 'ready' | 'completed' | 'failed';
+    status: 'pending' | 'paid' | 'processing' | 'ready' | 'completed' | 'failed';
     status_label: string;
     items_count?: number;
     items_summary?: string;

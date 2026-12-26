@@ -56,7 +56,7 @@ class UserSeeder extends Seeder
         foreach ($tenants as $tenant) {
             $staff = $specialTenantEmails[$tenant->slug] ?? [
                 'name' => 'Pengelola ' . $tenant->name,
-                'email' => 'staff' . $tenant->id . '@feb.ac.id',
+                'email' => 'staff' . $tenant->id . '@feb.ac.id',    
             ];
 
             $user = User::query()->firstOrCreate(

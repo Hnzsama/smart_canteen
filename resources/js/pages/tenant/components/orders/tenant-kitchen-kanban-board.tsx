@@ -79,7 +79,11 @@ export function TenantKitchenKanbanBoard({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
             {columnsConfig.map((col) => {
                 const IconComponent = col.icon;
-                const columnOrders = orders.filter((o) => o.status === col.key);
+                const columnOrders = orders.filter((o) =>
+                    col.key === 'pending'
+                        ? o.status === 'pending' || o.status === 'paid'
+                        : o.status === col.key
+                );
 
                 return (
                     <div

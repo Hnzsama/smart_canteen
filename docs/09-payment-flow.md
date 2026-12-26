@@ -3,16 +3,16 @@
 ## 1. Dual Payment System Overview
 
 Smart Canteen FEB mendukung 2 metode pembayaran:
-1. **Cashless (Midtrans Sandbox):** Pembayaran digital otomatis dengan verifikasi HTTP callback.
+1. **Cashless (Multi-Tenant Midtrans Core API):** Pembayaran digital (QRIS & Virtual Account Bank) menggunakan kredensial Midtrans masing-masing stand (`Tenant::hasActiveMidtrans()`), dengan verifikasi otomatis via **auto-polling** maupun **HTTP webhook callback**.
 2. **Cash (Tunai):** Pembayaran tunai langsung di stand tenant menggunakan **Scan Kode QR / Input Kode Pesanan**.
 
 ```mermaid
 flowchart TD
     A["Checkout Mahasiswa"] --> B{"Pilih Metode Pembayaran"}
 
-    B -->|"Cashless"| C["Midtrans Sandbox Snap Pop-up"]
-    C --> D["Proses Pembayaran Digital"]
-    D --> E["Midtrans Webhook Callback"]
+    B -->|"Cashless (Jika Stand Support Cashless)"| C["Backend Charge Midtrans Core API"]
+    C --> D["Halaman Pembayaran Tampilkan VA / QRIS"]
+    D --> E["Auto-Polling Status & Midtrans Callback"]
     E --> F["Order Status: Dibayar"]
 
     B -->|"Cash Tunai"| G["Generate QR & pickup_code"]
@@ -25,17 +25,17 @@ flowchart TD
 
 ---
 
-## 2. Alur Pembayaran Cashless (Midtrans Sandbox)
+## 2. Alur Pembayaran Cashless (Midtrans Core API Multi-Tenant)
 
-1. Mahasiswa mengklik "Bayar Sekarang" dengan opsi Cashless.
-2. Backend me-request Midtrans Snap Token via Midtrans Sandbox API.
-3. Midtrans Snap Modal muncul di layar Mahasiswa.
+1. Stand yang telah mengaktifkan kredensial Midtrans (`midtrans_is_active = true`, `midtrans_server_key`, dan `midtrans_client_key` terisi) akan menampilkan badge **Support Cashless** di katalog dan detail stand, serta membuka opsi pembayaran **Cashless** saat checkout.
+2. Mahasiswa memilih saluran pembayaran (QRIS / Virtual Account Bank) lalu mengklik "Buat Pesanan".
+3. Backend memanggil `MidtransService` menggunakan Server Key milik stand terkait (Core API `/v2/charge`), menyimpan detail VA/QR ke `orders.payment_details`, dan mengarahkan ke `/orders/{order}/payment`.
 4. Untuk pengujian di lingkungan **Sandbox**:
-   - **Saran Utama (BCA Virtual Account)**: [https://simulator.sandbox.midtrans.com/bca/va/index](https://simulator.sandbox.midtrans.com/bca/va/index) *(Praktis: Cukup salin Nomor VA dari Snap tanpa menyalin URL gambar QR)*.
-   - **Alternatif (QRIS)**: [https://simulator.sandbox.midtrans.com/v2/qris/index](https://simulator.sandbox.midtrans.com/v2/qris/index).
-5. Setelah transaksi dilakukan di Midtrans Simulator, Midtrans mengirimkan HTTP POST Callback Webhook ke `/api/midtrans/notification`.
-6. System mengecek signature key dan mengubah status `orders`:
-   - `status = 'paid'`, `payment_status = 'paid'`, `paid_at = now()`.
+   - **BCA Virtual Account**: [https://simulator.sandbox.midtrans.com/bca/va/index](https://simulator.sandbox.midtrans.com/bca/va/index) *(Salin Nomor VA dari halaman pembayaran)*.
+   - **QRIS**: [https://simulator.sandbox.midtrans.com/v2/qris/index](https://simulator.sandbox.midtrans.com/v2/qris/index).
+5. Halaman `/orders/{order}/payment` melakukan **auto-polling** ke `GET /orders/{order}/status` setiap 2,5 detik (yang mengecek status transaksi ke Midtrans API jika belum lunas), dan Midtrans juga mengirimkan HTTP POST Callback Webhook ke `POST /api/midtrans/callback`.
+6. System memverifikasi signature key dan mengubah status `orders`:
+   - `status = 'paid'`, `payment_status = 'paid'`, `paid_at = now()`, lalu mengarahkan ke `/orders/{order}/success`.
 
 ---
 

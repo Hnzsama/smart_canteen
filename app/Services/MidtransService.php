@@ -418,12 +418,19 @@ class MidtransService
      */
     public function markOrderAsPaid(Order $order): void
     {
+        if ($order->payment_status === PaymentStatus::Paid) {
+            return;
+        }
+
         $order->update([
             'payment_status' => PaymentStatus::Paid,
             'paid_at' => now(),
-            'status' => OrderStatus::Processing,
-            'processing_at' => now(),
+            'status' => OrderStatus::Paid,
         ]);
+
+        $webPush = app(WebPushService::class);
+        $webPush->notifyTenantNewOrder($order);
+        $webPush->notifyStudentOrderStatus($order, OrderStatus::Paid);
     }
 
     /**

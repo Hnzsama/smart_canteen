@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, Clock, Flame, Star } from 'lucide-react';
+import { ChevronRight, Clock, Flame, QrCode, Star } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { TenantItem } from '../types';
 
@@ -86,6 +86,14 @@ export default function TenantListCard({
                             <div className="hidden sm:flex items-center gap-1 bg-muted/60 border border-border/50 px-2.5 py-0.5 rounded-full text-[10.5px] font-mono text-muted-foreground">
                                 <Clock className="size-3 text-primary/80 shrink-0" />
                                 <span>{tenant.opening_hours}</span>
+                            </div>
+                        )}
+
+                        {/* Cashless Support Pill */}
+                        {tenant.has_midtrans && (
+                            <div className="flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-bold">
+                                <QrCode className="size-3 text-emerald-500 shrink-0" />
+                                <span>Support Cashless</span>
                             </div>
                         )}
                     </div>

@@ -7,6 +7,7 @@ import {
     MapPin,
     Phone,
     Plus,
+    QrCode,
     Search,
     ShoppingBag,
     Sparkles,
@@ -33,6 +34,7 @@ type TenantDetailProps = {
         is_open: boolean;
         rating: number;
         reviews_count: number;
+        has_midtrans?: boolean;
     };
     categories: Array<{
         id: number;
@@ -246,6 +248,12 @@ export default function TenantDetail({ tenant, categories = [], menus = [] }: Te
                                 <span className="flex items-center gap-1">
                                     <Phone className="h-3.5 w-3.5 text-primary" />
                                     {tenant.phone}
+                                </span>
+                            )}
+                            {tenant.has_midtrans && (
+                                <span className="inline-flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full text-[10.5px] font-bold">
+                                    <QrCode className="h-3 w-3 shrink-0" />
+                                    Support Cashless
                                 </span>
                             )}
                         </div>

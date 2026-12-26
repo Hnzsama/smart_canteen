@@ -7,31 +7,32 @@ Dokumen ini mendeskripsikan seluruh halaman dalam sistem beserta komponen, rute 
 ## 1. Halaman Mahasiswa (Customer)
 
 ### 1.1 Halaman Katalog Kantin (`/catalog` atau `/`)
-* **Rute / Component:** `resources/js/pages/catalog.tsx` (atau `catalog/index.tsx`)
-* **Elemen:** Promo Banner Carousel, Live Search Bar, Chips Filter Kategori Global (*Makanan Utama*, *Minuman*, *Camilan*), Kartu Stand Kantin (Rating, Status Buka/Tutup), Grid Kartu Menu Hidangan, Floating Cart Bar.
-* **Aksi:** Ketik pencarian, filter kategori, klik stand untuk detail, klik menu untuk modal detail, klik checkout.
+* **Rute / Component:** `resources/js/pages/customer/catalog/index.tsx`
+* **Elemen:** Promo Banner Carousel, Live Search Bar, Chips Filter Kategori Global (*Makanan Utama*, *Minuman*, *Camilan*), Daftar Stand Kantin (Rating, Terlayani, Jam Operasional, Status Buka/Tutup, Badge **Support Cashless**), Grid Kartu Menu Hidangan, Floating Cart Bar.
+* **Aksi:** Ketik pencarian, filter kategori, klik stand untuk detail, klik menu untuk detail/modal, klik checkout.
 
 ### 1.2 Halaman Detail Stand Tenant (`/{tenant:slug}`)
-* **Rute / Component:** `resources/js/pages/tenant-detail.tsx`
-* **Elemen:** Header Banner Cover Stand, Foto Logo, Nama Stand, Jam Operasional, Rating Bintang & Total Ulasan, Chips Kategori Internal Stand, Grid Menu Stand.
+* **Rute / Component:** `resources/js/pages/customer/tenant-detail.tsx`
+* **Elemen:** Header Banner Cover Stand, Foto Logo, Nama Stand, Jam Operasional, Nomor Telepon, Badge **Support Cashless**, Rating Bintang & Total Ulasan, Chips Kategori Internal Stand, Grid Menu Stand.
 
 ### 1.3 Halaman Checkout (`/checkout`)
-* **Rute / Component:** `resources/js/pages/checkout/index.tsx`
-* **Elemen:** Rincian Item Stand Terpilih, Edit Jumlah / Hapus Item, Input Catatan Khusus, Ringkasan Pembayaran (Subtotal, Biaya Admin, Total Tagihan), Radio Button Metode Pembayaran (Sesuai kapabilitas stand: Cashless Midtrans vs Cash Tunai), Opsi Santap (*Dine In* / *Takeaway*), Tombol "Buat Pesanan".
+* **Rute / Component:** `resources/js/pages/customer/checkout/index.tsx`
+* **Elemen:** Rincian Item Stand Terpilih, Edit Jumlah / Hapus Item, Input Catatan Khusus, Ringkasan Pembayaran (Subtotal, Biaya Admin, Total Tagihan), Pilihan Metode Pembayaran (Sesuai kapabilitas stand: Cashless Midtrans jika `has_midtrans` aktif, dan Cash Tunai), Opsi Santap (*Dine In* / *Takeaway*), Tombol "Buat Pesanan".
 
-### 1.4 Halaman Pembayaran & Digital Pickup Pass (`/orders/{order}/payment`)
-* **Rute / Component:** `resources/js/pages/orders/payment.tsx` & `resources/js/pages/orders/show.tsx`
+### 1.4 Halaman Pembayaran & Sukses (`/orders/{order}/payment` & `/orders/{order}/success`)
+* **Rute / Component:** `resources/js/pages/customer/orders/payment.tsx` & `resources/js/pages/customer/orders/success.tsx`
 * **Elemen:**
-  - **Cashless:** Tombol Buka Pop-up Midtrans Snap + Petunjuk Link Simulator BCA VA / QRIS.
+  - **Cashless:** Instruksi pembayaran Virtual Account / QRIS dari Midtrans Core API, tombol salin VA/nominal, timer 10 menit, serta **auto-polling** status pembayaran setiap 2,5 detik.
   - **Tunai:** Pass Pengambilan Digital (Gambar QR Code besar, Kode Pengambilan `FEB-XXXX`, Hitung Mundur 15 Menit).
+  - **Halaman Sukses:** Struk/invoice digital pesanan yang telah lunas beserta tombol unduh/lihat pesanan.
 
 ### 1.5 Halaman Live Order Tracker (`/orders/{order}`)
-* **Rute / Component:** `resources/js/pages/orders/show.tsx`
+* **Rute / Component:** `resources/js/pages/customer/orders/show.tsx`
 * **Elemen:** Visual Timeline Stepper 5-Tahap (`Menunggu Pembayaran` ➔ `Dibayar` ➔ `Diproses` ➔ `Siap Diambil` ➔ `Selesai`), Notifikasi Berkedip (*Pulsing Green*) saat Siap Di-pickup, Detail Item Pesanan, Audit Timestamps (`paid_at`, `processing_at`, `ready_at`, `completed_at`).
 
-### 1.6 Halaman Riwayat Pesanan (`/orders` & `/orders/history`)
-* **Rute / Component:** `resources/js/pages/orders/index.tsx` & `orders/history.tsx`
-* **Elemen:** Tab *Pesanan Aktif* vs *Riwayat Selesai*, Kartu Transaksi, Invoice Digital, Tombol *Beri Ulasan*, Tombol *Pesan Lagi*.
+### 1.6 Halaman Riwayat Pesanan & Favorit (`/orders`, `/orders/history`, `/favorites`, `/menu/{menu}`)
+* **Rute / Component:** `resources/js/pages/customer/orders/index.tsx`, `customer/orders/history.tsx`, `customer/favorites.tsx`, `customer/menu-detail.tsx`
+* **Elemen:** Tab *Pesanan Aktif* vs *Riwayat Selesai*, Kartu Transaksi, Invoice Digital, Tombol *Beri Ulasan*, Tombol *Pesan Lagi*, Daftar Menu Favorit, dan Halaman Detail Menu.
 
 ### 1.7 Halaman Pengaturan Akun (`/settings/*`)
 * **Rute / Component:** `resources/js/pages/settings/profile.tsx`, `security.tsx`, `appearance.tsx`
@@ -59,7 +60,7 @@ Dokumen ini mendeskripsikan seluruh halaman dalam sistem beserta komponen, rute 
 
 ### 2.5 Halaman Ulasan & Pengaturan Stand (`/tenant/ratings`, `/tenant/settings`)
 * **Rute / Component:** `resources/js/pages/tenant/ratings.tsx`, `settings.tsx`
-* **Elemen:** Daftar Ulasan Bintang & Komentar Pembeli, Form Edit Profile Stand (Banner Cover, Logo, Telepon, Jam Operasional).
+* **Elemen:** Daftar Ulasan Bintang & Komentar Pembeli, Form Edit Profile Stand (Banner Cover, Logo, Telepon, Jam Operasional), dan Form Kredensial Midtrans Multi-Tenant (Merchant ID, Client Key, Server Key, Mode Sandbox/Production, Toggle Aktif Cashless).
 
 ---
 
@@ -83,4 +84,8 @@ Dokumen ini mendeskripsikan seluruh halaman dalam sistem beserta komponen, rute 
 
 ### 3.5 Pengaturan Pembayaran & Biaya (`/admin/payment-settings`)
 * **Rute / Component:** `resources/js/pages/admin/payment-settings/index.tsx`
-* **Elemen:** Form Kunci Midtrans Gateway, Daftar Saluran Pembayaran Aktif, Input Biaya Layanan Aplikasi (Admin Fee).
+* **Elemen:** Daftar Saluran Pembayaran Aktif (VA Bank & E-Wallet/QRIS) beserta biaya admin saluran, dan Input Biaya Layanan Aplikasi Global (App Fee).
+
+### 3.6 Manajemen Kategori Global (`/admin/categories`)
+* **Rute / Component:** `resources/js/pages/admin/categories.tsx`
+* **Elemen:** Data Table Kategori Menu, Modal Tambah/Edit/Hapus Kategori.
