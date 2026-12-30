@@ -12,6 +12,7 @@ export type TenantItem = {
     rating: number;
     reviews_count: number;
     orders_count?: number;
+    has_midtrans?: boolean;
 };
 
 export type CategoryItem = {

@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,6 +35,12 @@ class SettingsController extends Controller
                 'logo_image' => $tenant->logo_image ?? '',
                 'rating' => (float) $tenant->rating,
                 'reviews_count' => (int) $tenant->reviews_count,
+                'midtrans_merchant_id' => $tenant->midtrans_merchant_id ?? '',
+                'midtrans_client_key' => $tenant->midtrans_client_key ?? '',
+                'has_midtrans_server_key' => ! empty($tenant->midtrans_server_key),
+                'midtrans_is_production' => (bool) $tenant->midtrans_is_production,
+                'midtrans_is_active' => (bool) $tenant->midtrans_is_active,
+                'has_active_midtrans' => $tenant->hasActiveMidtrans(),
             ],
         ]);
     }
@@ -58,22 +65,39 @@ class SettingsController extends Controller
             'image_file' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
             'banner_file' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
             'logo_file' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+            'midtrans_merchant_id' => ['nullable', 'string', 'max:100'],
+            'midtrans_client_key' => ['nullable', 'string', 'max:255'],
+            'midtrans_server_key' => ['nullable', 'string', 'max:255'],
+            'midtrans_is_production' => ['nullable', 'boolean'],
+            'midtrans_is_active' => ['nullable', 'boolean'],
         ]);
 
         if ($request->hasFile('banner_file')) {
-            $path = $request->file('banner_file')->store('tenants/banners', 'public');
-            $validated['banner_image'] = Storage::url($path);
+            $path = $this->storeUploadedFile($request->file('banner_file'), 'tenants/banners');
+            $validated['banner_image'] = '/storage/'.ltrim($path, '/');
         }
 
         if ($request->hasFile('logo_file')) {
-            $path = $request->file('logo_file')->store('tenants/logos', 'public');
-            $validated['logo_image'] = Storage::url($path);
-            $validated['image'] = Storage::url($path);
+            $path = $this->storeUploadedFile($request->file('logo_file'), 'tenants/logos');
+            $validated['logo_image'] = '/storage/'.ltrim($path, '/');
+            $validated['image'] = '/storage/'.ltrim($path, '/');
         }
 
         if ($request->hasFile('image_file')) {
-            $path = $request->file('image_file')->store('tenants/logos', 'public');
-            $validated['image'] = Storage::url($path);
+            $path = $this->storeUploadedFile($request->file('image_file'), 'tenants/logos');
+            $validated['image'] = '/storage/'.ltrim($path, '/');
+        }
+
+        // Only update server_key if a new value was explicitly provided or cleared
+        if ($request->has('midtrans_server_key')) {
+            $newServerKey = $request->input('midtrans_server_key');
+            if ($newServerKey === null || trim($newServerKey) === '') {
+                $validated['midtrans_server_key'] = null;
+            } else {
+                $validated['midtrans_server_key'] = trim($newServerKey);
+            }
+        } else {
+            unset($validated['midtrans_server_key']);
         }
 
         unset($validated['banner_file'], $validated['logo_file'], $validated['image_file']);
@@ -82,7 +106,7 @@ class SettingsController extends Controller
 
         return back()->with('toast', [
             'type' => 'success',
-            'message' => 'Pengaturan toko berhasil diperbarui!',
+            'message' => 'Pengaturan toko dan integrasi pembayaran berhasil diperbarui!',
         ]);
     }
 
@@ -106,5 +130,30 @@ class SettingsController extends Controller
             'type' => 'success',
             'message' => "Status toko sekarang {$statusText}!",
         ]);
+    }
+
+    /**
+     * Store an uploaded file safely, with automatic fallback when PHP finfo extension is not installed (e.g. aaPanel).
+     */
+    protected function storeUploadedFile($file, string $directory): string
+    {
+        $extension = $file->getClientOriginalExtension() ?: 'jpg';
+        $filename = Str::random(40).'.'.strtolower($extension);
+
+        if (class_exists('finfo')) {
+            try {
+                return $file->storeAs($directory, $filename, 'public');
+            } catch (\Throwable $e) {
+                // If finfo still throws an error internally, fallback to move
+            }
+        }
+
+        $targetDir = storage_path('app/public/'.trim($directory, '/'));
+        if (! is_dir($targetDir)) {
+            mkdir($targetDir, 0755, true);
+        }
+        $file->move($targetDir, $filename);
+
+        return trim($directory, '/').'/'.$filename;
     }
 }

@@ -44,6 +44,11 @@ erDiagram
         string opening_hours
         boolean is_active
         boolean is_open
+        string midtrans_merchant_id
+        string midtrans_client_key
+        text midtrans_server_key
+        boolean midtrans_is_production
+        boolean midtrans_is_active
         decimal rating
         integer reviews_count
         timestamp deleted_at
@@ -189,6 +194,11 @@ erDiagram
 | `opening_hours` | String | Default `08:00 - 17:00` | Jam Operasional Stand |
 | `is_active` | Boolean | Default `true` | Status Aktif Sistem |
 | `is_open` | Boolean | Default `true` | Status Buka / Tutup Stand |
+| `midtrans_merchant_id` | String | Nullable | Merchant ID Midtrans Stand (Opsional) |
+| `midtrans_client_key` | String | Nullable | Client Key Midtrans Stand |
+| `midtrans_server_key` | Text | Nullable | Server Key Midtrans Stand (Terenkripsi) |
+| `midtrans_is_production` | Boolean | Default `false` | Mode Environment Midtrans (`false` = Sandbox, `true` = Production) |
+| `midtrans_is_active` | Boolean | Default `false` | Status Aktif Pembayaran Cashless Stand |
 | `rating` | Decimal(3,2) | Default `5.00` | Rata-rata Bintang Rating (1.00 - 5.00) |
 | `reviews_count` | UnsignedInt | Default `0` | Total Jumlah Ulasan Pembeli |
 | `deleted_at` | Timestamp | Nullable | **Soft Delete** |
@@ -327,7 +337,7 @@ erDiagram
 ---
 
 ### 2.11 Permission Tables (Spatie Permission)
-- `roles`: Definisi peran pengguna (`student`, `tenant`, `admin`).
+- `roles`: Definisi peran pengguna (`mahasiswa`, `tenant`, `admin`).
 - `permissions`: Hak akses spesifik.
 - `model_has_roles`, `model_has_permissions`, `role_has_permissions`: Pivot tabel relasi peran dan izin.
 

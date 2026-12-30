@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import {
+    BellRing,
     Heart,
     LogIn,
     LogOut,
@@ -37,6 +38,13 @@ import type { User } from '@/types';
 import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { useOrderSound, type SimpleOrderSummary } from '@/pages/customer/orders/hooks/use-order-sound';
+import {
+    getNotificationPermission,
+    requestBrowserNotificationPermission,
+    showBrowserNotification,
+    subscribeToWebPush,
+} from '@/lib/browser-notifications';
+import { toast } from 'sonner';
 
 type StudentLayoutProps = {
     children: React.ReactNode;
@@ -52,25 +60,142 @@ export default function StudentLayout({ children, showBottomNav = true }: Studen
     const getInitials = useInitials();
 
     const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+    const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+        getNotificationPermission()
+    );
+    const [polledStudentOrders, setPolledStudentOrders] = useState<SimpleOrderSummary[] | null>(null);
     const { cartItems, setCartItems, totalCartCount } = useCart();
 
     const isLoggedIn = Boolean(auth?.user);
 
-    // Global order status change audio & toast notifications for customer
-    useOrderSound(activeOrdersSummary);
+    // Global order status change browser push notification, audio & toast for customer
+    useOrderSound(polledStudentOrders ?? activeOrdersSummary);
 
-    // Auto-poll active orders summary every 4s if logged-in student has active orders and not on /orders page
+    // Auto-request notification permission right away & register VAPID Web Push when student is logged in
     useEffect(() => {
-        if (!isLoggedIn || activeOrdersSummary.length === 0 || url.startsWith('/orders')) {
+        if (!isLoggedIn) {
             return;
         }
 
-        const interval = setInterval(() => {
-            router.reload({ only: ['activeOrdersSummary'] });
-        }, 4000);
+        if (getNotificationPermission() === 'granted') {
+            void subscribeToWebPush();
+            return;
+        }
 
-        return () => clearInterval(interval);
-    }, [isLoggedIn, activeOrdersSummary.length, url]);
+        if (getNotificationPermission() !== 'default') {
+            return;
+        }
+
+        let cancelled = false;
+        let cleaned = false;
+
+        const askPermission = () => {
+            if (getNotificationPermission() !== 'default') return;
+            void requestBrowserNotificationPermission().then((perm) => {
+                if (!cancelled) {
+                    setNotifPermission(perm);
+                }
+            });
+        };
+
+        askPermission();
+
+        const onFirstGesture = () => {
+            if (cleaned) return;
+            cleaned = true;
+            askPermission();
+            window.removeEventListener('pointerdown', onFirstGesture);
+        };
+
+        window.addEventListener('pointerdown', onFirstGesture, { once: true });
+
+        return () => {
+            cancelled = true;
+            cleaned = true;
+            window.removeEventListener('pointerdown', onFirstGesture);
+        };
+    }, [isLoggedIn]);
+
+    // Adaptive lightweight polling for student order status notifications (only own orders)
+    useEffect(() => {
+        if (!isLoggedIn) {
+            return;
+        }
+
+        let cancelled = false;
+        let timerId: number | null = null;
+        let etag: string | null = null;
+
+        const scheduleNext = () => {
+            if (cancelled) return;
+            const delay = document.visibilityState === 'hidden' ? 25000 : 8000;
+            timerId = window.setTimeout(() => {
+                void pollOrders();
+            }, delay);
+        };
+
+        const pollOrders = async () => {
+            try {
+                const headers: Record<string, string> = { Accept: 'application/json' };
+                if (etag) {
+                    headers['If-None-Match'] = etag;
+                }
+
+                const res = await fetch('/notifications/poll', {
+                    headers,
+                    credentials: 'same-origin',
+                });
+                if (res.status === 304 || !res.ok || cancelled) return;
+
+                const newEtag = res.headers.get('ETag');
+                if (newEtag) {
+                    etag = newEtag;
+                }
+
+                const data = await res.json();
+                if (data.role === 'mahasiswa' && Array.isArray(data.orders) && !cancelled) {
+                    setPolledStudentOrders(data.orders);
+                }
+            } catch {
+                // ignore transient network errors
+            } finally {
+                scheduleNext();
+            }
+        };
+
+        const onVisibilityChange = () => {
+            if (document.visibilityState === 'visible' && !cancelled) {
+                if (timerId !== null) window.clearTimeout(timerId);
+                void pollOrders();
+            }
+        };
+
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        void pollOrders();
+
+        return () => {
+            cancelled = true;
+            if (timerId !== null) window.clearTimeout(timerId);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+        };
+    }, [isLoggedIn]);
+
+    const handleEnableStudentNotifications = async () => {
+        const perm = await requestBrowserNotificationPermission();
+        setNotifPermission(perm);
+
+        if (perm === 'granted') {
+            await showBrowserNotification({
+                title: 'Notifikasi Pesanan Aktif!',
+                body: 'Kamu akan mendapat notifikasi browser saat pesananmu diproses atau siap diambil.',
+                tag: 'student-notif-enabled',
+                url: '/orders',
+            });
+            toast.success('Notifikasi browser berhasil diaktifkan.');
+        } else if (perm === 'denied') {
+            toast.error('Izin notifikasi ditolak di browser. Aktifkan lewat pengaturan situs.');
+        }
+    };
 
     const isCheckoutPage =
         !showBottomNav ||
@@ -138,6 +263,17 @@ export default function StudentLayout({ children, showBottomNav = true }: Studen
 
                         {/* Right Actions & User Dropdown */}
                         <div className="flex items-center gap-2">
+                            {isLoggedIn && notifPermission === 'default' && (
+                                <button
+                                    type="button"
+                                    onClick={handleEnableStudentNotifications}
+                                    className="relative size-9 rounded-full border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 transition-all active:scale-90 p-0 shadow-2xs"
+                                    title="Aktifkan Notifikasi Status Pesanan"
+                                >
+                                    <BellRing className="size-4 animate-pulse" />
+                                </button>
+                            )}
+
                             {/* Global Header Cart Button */}
                             <button
                                 type="button"

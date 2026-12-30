@@ -64,9 +64,9 @@ export function TenantPageHeader({
                 </div>
             </div>
 
-            {/* Actions row (always below on mobile, can sit beside on lg) */}
+            {/* Actions row (full width clean wrap on mobile, sits beside/left on lg) */}
             {actions && (
-                <div className="flex flex-wrap items-center gap-2 pl-12 sm:pl-12 lg:pl-0">
+                <div className="flex flex-wrap items-center gap-2 lg:pl-0">
                     {actions}
                 </div>
             )}

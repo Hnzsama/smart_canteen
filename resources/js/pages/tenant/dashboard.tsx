@@ -37,7 +37,7 @@ export default function TenantDashboard({
         <>
             <Head title="Tenant Dashboard - Smart Canteen FEB" />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="flex h-full flex-1 flex-col gap-4 sm:gap-6 p-3 sm:p-4 md:p-6">
                 <TenantPageHeader
                     icon={Store}
                     iconVariant="primary"

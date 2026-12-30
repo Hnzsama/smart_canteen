@@ -54,12 +54,15 @@ export type TenantOrderDetailItem = {
     customer_name: string;
     customer_phone?: string;
     customer_email?: string;
+    subtotal_amount?: number;
+    app_fee?: number;
+    channel_fee?: number;
     total_amount: number;
     payment_method: 'cash' | 'cashless' | string;
     payment_method_label: string;
     payment_status: 'pending' | 'paid' | 'failed' | 'refunded' | string;
     payment_status_label: string;
-    status: 'pending' | 'processing' | 'ready' | 'completed' | 'failed';
+    status: 'pending' | 'paid' | 'processing' | 'ready' | 'completed' | 'failed';
     status_label: string;
     items_count?: number;
     items_summary?: string;

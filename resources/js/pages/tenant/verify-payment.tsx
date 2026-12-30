@@ -119,7 +119,7 @@ export default function TenantVerifyPayment({
         <>
             <Head title="Verifikasi Pembayaran Tunai & QR - Smart Canteen FEB" />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="flex h-full flex-1 flex-col gap-4 sm:gap-6 p-3 sm:p-4 md:p-6">
                 <TenantPageHeader
                     icon={Wallet}
                     iconVariant="emerald"
@@ -143,7 +143,7 @@ export default function TenantVerifyPayment({
                 />
 
                 {/* Data Table List */}
-                <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+                <div className="rounded-xl border border-border/70 bg-card p-3 sm:p-4 shadow-xs overflow-x-auto">
                     <DataTable columns={columns} data={orders} />
                 </div>
             </div>

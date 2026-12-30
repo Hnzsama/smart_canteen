@@ -4657,7 +4657,7 @@ class TenantSeeder extends Seeder
             $rating = round(4.5 + (($idx % 5) * 0.1), 2);
             $reviewsCount = 20 + (($idx * 7) % 80);
 
-            $tenant = Tenant::query()->firstOrCreate(
+            $tenant = Tenant::query()->updateOrCreate(
                 ['name' => $tenantInfo['name']],
                 [
                     'slug' => Str::slug($tenantInfo['name']),
@@ -4671,6 +4671,11 @@ class TenantSeeder extends Seeder
                     'is_open' => true,
                     'rating' => $rating,
                     'reviews_count' => $reviewsCount,
+                    'midtrans_merchant_id' => null,
+                    'midtrans_client_key' => null,
+                    'midtrans_server_key' => null,
+                    'midtrans_is_production' => false,
+                    'midtrans_is_active' => false,
                 ]
             );
 

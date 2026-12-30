@@ -33,7 +33,9 @@ class OrderController extends Controller
                 ->where('tenant_id', $tenantId)
                 ->with(['user:id,name,email', 'items']);
 
-            if ($statusFilter !== 'all' && OrderStatus::tryFrom($statusFilter)) {
+            if ($statusFilter === 'pending') {
+                $query->whereIn('status', [OrderStatus::Pending, OrderStatus::Paid]);
+            } elseif ($statusFilter !== 'all' && OrderStatus::tryFrom($statusFilter)) {
                 $query->where('status', $statusFilter);
             }
 
@@ -67,6 +69,9 @@ class OrderController extends Controller
                     'items' => $items,
                     'items_count' => $order->items->sum('quantity'),
                     'items_summary' => $itemsSummary,
+                    'subtotal_amount' => (float) $order->subtotal_amount,
+                    'app_fee' => (float) $order->app_fee,
+                    'channel_fee' => (float) $order->channel_fee,
                     'total_amount' => (float) $order->total_amount,
                     'payment_method' => $order->payment_method->value,
                     'payment_method_label' => $order->payment_method->label(),
@@ -81,7 +86,7 @@ class OrderController extends Controller
             $baseTenantQuery = Order::query()->where('tenant_id', $tenantId);
             $counts = [
                 'total' => (clone $baseTenantQuery)->count(),
-                'pending' => (clone $baseTenantQuery)->where('status', OrderStatus::Pending)->count(),
+                'pending' => (clone $baseTenantQuery)->whereIn('status', [OrderStatus::Pending, OrderStatus::Paid])->count(),
                 'processing' => (clone $baseTenantQuery)->where('status', OrderStatus::Processing)->count(),
                 'ready' => (clone $baseTenantQuery)->where('status', OrderStatus::Ready)->count(),
                 'completed' => (clone $baseTenantQuery)->where('status', OrderStatus::Completed)->count(),
@@ -236,6 +241,9 @@ class OrderController extends Controller
                     'items' => $items,
                     'items_count' => $order->items->sum('quantity'),
                     'items_summary' => $itemsSummary,
+                    'subtotal_amount' => (float) $order->subtotal_amount,
+                    'app_fee' => (float) $order->app_fee,
+                    'channel_fee' => (float) $order->channel_fee,
                     'total_amount' => (float) $order->total_amount,
                     'payment_method' => $order->payment_method->value,
                     'payment_method_label' => $order->payment_method->label(),

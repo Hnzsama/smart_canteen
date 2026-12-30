@@ -16,7 +16,7 @@ Berikut adalah pemetaan seluruh 22 tabel basis data yang didefinisikan dalam mig
 | No | Nama Tabel | Kategori Modul | File Sumber Migrasi | Keterangan Singkat |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `users` | Domain / Auth | `0001_01_01_000000`, `2025_08_14_170933`, `2026_09_19_072844` | Pengguna sistem (Mahasiswa, Tenant, Admin), 2FA, dan Soft Deletes |
-| 2 | `tenants` | Domain Bisnis | `2026_09_19_072843`, `2026_09_20_030000` | Profil stand/kantin, jam buka, rating akumulatif, Soft Deletes |
+| 2 | `tenants` | Domain Bisnis | `2026_09_19_072843`, `2026_09_20_030000`, `2026_10_15_160000` | Profil stand/kantin, jam buka, kredensial Midtrans per-tenant, rating akumulatif, Soft Deletes |
 | 3 | `categories` | Domain Bisnis | `2026_09_19_072845` | Kategori menu internal per stand tenant |
 | 4 | `menus` | Domain Bisnis | `2026_09_19_072846`, `2026_09_19_182534`, `2026_09_20_040000` | Menu hidangan, kategori global, varian JSON, promo, Soft Deletes |
 | 5 | `orders` | Domain Bisnis | `2026_09_19_072847`, `2026_09_20_070000`, `2026_09_20_080000` | Transaksi pesanan, breakdown biaya, kode QR, token Snap, status alur |
@@ -25,7 +25,7 @@ Berikut adalah pemetaan seluruh 22 tabel basis data yang didefinisikan dalam mig
 | 8 | `favorites` | Domain Bisnis | `2026_09_21_140000` | Daftar menu favorit (bookmark) per pengguna |
 | 9 | `payment_methods`| Domain Bisnis | `2026_09_20_060000` | Master data opsi pembayaran (bank transfer, e-wallet, admin fee) |
 | 10 | `app_settings` | Domain Bisnis | `2026_09_20_060001` | Konfigurasi parameter global aplikasi & biaya layanan |
-| 11 | `roles` | Spatie RBAC | `2026_09_18_131157` | Definisi peran otoritas (`student`, `tenant`, `admin`) |
+| 11 | `roles` | Spatie RBAC | `2026_09_18_131157` | Definisi peran otoritas (`mahasiswa`, `tenant`, `admin`) |
 | 12 | `permissions` | Spatie RBAC | `2026_09_18_131157` | Definisi hak akses spesifik per guard |
 | 13 | `model_has_roles`| Spatie RBAC | `2026_09_18_131157` | Pivot polimorfik relasi user/model dengan peran (roles) |
 | 14 | `model_has_permissions` | Spatie RBAC | `2026_09_18_131157` | Pivot polimorfik relasi user/model dengan hak akses langsung |
@@ -287,7 +287,7 @@ erDiagram
 
 #### 2. `tenants`
 *Menyimpan entitas profil stand/warung kantin di FEB.*
-* **Migrasi**: `2026_09_19_072843_create_tenants_table.php`, `2026_09_20_030000_add_extended_attributes_to_tenants_table.php`
+* **Migrasi**: `2026_09_19_072843_create_tenants_table.php`, `2026_09_20_030000_add_extended_attributes_to_tenants_table.php`, `2026_10_15_160000_add_midtrans_credentials_to_tenants_table.php`
 
 | Nama Kolom | Tipe Data | Nullable | Default | Keterangan & Batasan |
 | :--- | :--- | :---: | :---: | :--- |
@@ -302,6 +302,11 @@ erDiagram
 | `opening_hours` | `VARCHAR(255)` | ✔️ | `'08:00 - 17:00'` | Informasi jam operasional stand |
 | `is_active` | `TINYINT(1)` | ❌ | `1` (`true`) | Status aktif stand dalam sistem |
 | `is_open` | `TINYINT(1)` | ❌ | `1` (`true`) | Status real-time buka/tutup stand menerima pesanan |
+| `midtrans_merchant_id` | `VARCHAR(255)` | ✔️ | `NULL` | Merchant ID Midtrans milik stand |
+| `midtrans_client_key` | `VARCHAR(255)` | ✔️ | `NULL` | Client Key Midtrans milik stand |
+| `midtrans_server_key` | `TEXT` | ✔️ | `NULL` | Server Key Midtrans milik stand (disimpan terenkripsi) |
+| `midtrans_is_production` | `TINYINT(1)` | ❌ | `0` (`false`) | Mode Midtrans (`0` = Sandbox, `1` = Production) |
+| `midtrans_is_active` | `TINYINT(1)` | ❌ | `0` (`false`) | Status aktif pembayaran cashless (Midtrans) pada stand |
 | `rating` | `DECIMAL(3,2)` | ❌ | `5.00` | Nilai rating rata-rata (skala 1.00 – 5.00) |
 | `reviews_count` | `INT UNSIGNED` | ❌ | `0` | Jumlah akumulatif ulasan yang diterima |
 | `deleted_at` | `TIMESTAMP` | ✔️ | `NULL` | Timestamp **Soft Delete** |
@@ -482,7 +487,7 @@ Seluruh tabel RBAC ini dihasilkan dari berkas migrasi: `2026_09_18_131157_create
 | Nama Kolom | Tipe Data | Nullable | Default | Keterangan & Batasan |
 | :--- | :--- | :---: | :---: | :--- |
 | `id` | `BIGINT UNSIGNED` | ❌ | *Auto-inc* | **PRIMARY KEY** |
-| `name` | `VARCHAR(255)` | ❌ | - | Nama peran: `'student'`, `'tenant'`, `'admin'` |
+| `name` | `VARCHAR(255)` | ❌ | - | Nama peran: `'mahasiswa'`, `'tenant'`, `'admin'` |
 | `guard_name` | `VARCHAR(255)` | ❌ | - | Guard autentikasi Laravel (biasanya `'web'`) |
 | `created_at` | `TIMESTAMP` | ✔️ | `NULL` | Waktu dibuat |
 | `updated_at` | `TIMESTAMP` | ✔️ | `NULL` | Waktu diperbarui |

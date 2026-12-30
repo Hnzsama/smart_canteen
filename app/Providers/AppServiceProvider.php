@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\Order;
+use App\Observers\OrderObserver;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Date;
@@ -28,11 +30,13 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        // URL::forceScheme('https');
+        Order::observe(OrderObserver::class);
 
-        // if (app()->isProduction()) {
-        //     Vite::useBuildDirectory('../../build');
-        // }
+        URL::forceScheme('https');
+
+        if (app()->isProduction()) {
+            Vite::useBuildDirectory('../../build');
+        }
     }
 
     /**

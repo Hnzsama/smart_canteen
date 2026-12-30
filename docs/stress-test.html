@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stress Test Report — Smart Canteen FEB</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased min-h-screen">
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <a href="/docs" class="text-xs font-semibold text-slate-400 hover:text-white px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-900">
+          ← Kembali ke Docs
+        </a>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white">Laporan Stress Test & Kalkulasi Hosting</h1>
+          <p class="text-[11px] text-slate-400">Smart Canteen FEB • Estimasi Skala 1.500 Mahasiswa</p>
+        </div>
+      </div>
+      <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+        23 Des 2026
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/70">
+        <p class="text-xs text-slate-400">Baseline Halaman Utama (`/`)</p>
+        <p class="text-2xl font-extrabold text-amber-400 mt-1">877 ms</p>
+        <p class="text-[11px] text-slate-400 mt-1 font-mono">Payload: 581.937 bytes (~568 KB)</p>
+      </div>
+      <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/70">
+        <p class="text-xs text-slate-400">Baseline Detail Stand</p>
+        <p class="text-2xl font-extrabold text-emerald-400 mt-1">39 ms</p>
+        <p class="text-[11px] text-slate-400 mt-1 font-mono">Payload: 31.119 bytes (~30 KB)</p>
+      </div>
+      <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/70">
+        <p class="text-xs text-slate-400">Detail Stand (100 Concurrent)</p>
+        <p class="text-2xl font-extrabold text-emerald-400 mt-1">34.80 RPS</p>
+        <p class="text-[11px] text-slate-400 mt-1 font-mono">500 req • 0 Failed • p95: 2.99s</p>
+      </div>
+      <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/70">
+        <p class="text-xs text-slate-400">Min. VPS (1.500 User)</p>
+        <p class="text-2xl font-extrabold text-sky-400 mt-1">2 vCPU / 4 GB</p>
+        <p class="text-[11px] text-slate-400 mt-1 font-mono">Hemat: 2 vCPU / 2 GB (wajib Redis)</p>
+      </div>
+    </section>
+
+    <!-- Raw Log -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-white">Raw Log Pengujian (ApacheBench • 8 PHP Workers)</h2>
+        <span class="text-[11px] font-mono text-slate-400">Port 8099 • MySQL</span>
+      </div>
+      <pre class="p-5 text-xs leading-relaxed text-slate-200 overflow-x-auto font-mono bg-slate-950/80">=== VERIFY SMART CANTEEN ===
+/ -> 200 | 581937 bytes | 0.877608s
+/kantin-bu-siti-feb -> 200 | 31119 bytes | 0.038987s
+
+=== SCENARIO 1: / (300 req, 50 concurrent) ===
+Test aborted after 10 failures
+
+=== SCENARIO 2: / (500 req, 100 concurrent) ===
+Test aborted after 10 failures
+
+=== SCENARIO 3: /kantin-bu-siti-feb (500 req, 100 concurrent) ===
+Concurrency Level:      100
+Complete requests:      500
+Failed requests:        0
+Requests per second:    34.80 [#/sec] (mean)
+Time per request:       2873.951 [ms] (mean)
+Time per request:       28.740 [ms] (mean, across all concurrent requests)
+  50%   2831 ms
+  95%   2999 ms
+  99%   3026 ms
+ 100%   3028 ms (longest request)
+
+=== SCENARIO 4: / (500 req, 200 concurrent - spike) ===
+Test aborted after 10 failures</pre>
+    </section>
+
+    <!-- Analysis -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="p-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 space-y-2">
+        <h3 class="text-sm font-bold text-emerald-400">1. Detail Stand (`/kantin-bu-siti-feb`) — Stabil</h3>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Dengan ukuran payload ringan (~30 KB) dan latency tunggal 39 ms, halaman detail stand mampu menangani
+          <strong>100 concurrent requests</strong> (500 total request) tanpa satu pun error (<strong>0 failed</strong>)
+          pada throughput <strong>34,80 req/detik</strong>.
+        </p>
+      </div>
+      <div class="p-5 rounded-2xl border border-rose-500/25 bg-rose-500/5 space-y-2">
+        <h3 class="text-sm font-bold text-rose-400">2. Katalog Utama (`/`) — Bottleneck</h3>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Halaman utama mengirimkan payload Inertia sebesar <strong>~568 KB</strong> (seluruh 100 tenant + menu + kategori)
+          dengan waktu proses tunggal <strong>0,88 detik</strong>. Pada kondisi dev (`APP_DEBUG=true`, `CACHE_STORE=database`),
+          beban 50–200 concurrent membuat antrean worker penuh dan timeout.
+        </p>
+      </div>
+    </section>
+
+    <!-- 3-Tier Load Comparison (1.500 Users) -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800">
+        <h2 class="text-sm font-bold text-white">Pembanding Beban 1.500 User: Titik Santai vs Normal vs Terberat</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Simulasi pola akses mahasiswa di kantin kampus dari 1.500 total pengguna terdaftar.</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-950/60 text-slate-400 uppercase text-[11px]">
+            <tr>
+              <th class="px-5 py-3">Parameter</th>
+              <th class="px-5 py-3 text-emerald-400">Titik Santai (Jam Kuliah)</th>
+              <th class="px-5 py-3 text-sky-400">Titik Normal (Pagi / Transisi)</th>
+              <th class="px-5 py-3 text-amber-400">Titik Terberat (Istirahat 12:00)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800 text-slate-200">
+            <tr>
+              <td class="px-5 py-3 font-semibold">Persentase User Aktif</td>
+              <td class="px-5 py-3 font-mono">1% – 2%</td>
+              <td class="px-5 py-3 font-mono">3% – 5%</td>
+              <td class="px-5 py-3 font-mono">10% – 15%</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">User Aktif / Menit</td>
+              <td class="px-5 py-3 font-mono">15 – 30 user</td>
+              <td class="px-5 py-3 font-mono">45 – 75 user</td>
+              <td class="px-5 py-3 font-mono">150 – 225 user</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">Concurrent Request / Detik</td>
+              <td class="px-5 py-3 font-mono">2 – 5 concurrent</td>
+              <td class="px-5 py-3 font-mono">10 – 20 concurrent</td>
+              <td class="px-5 py-3 font-mono">35 – 60 concurrent</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">Throughput Dibutuhkan</td>
+              <td class="px-5 py-3 font-mono">1 – 3 RPS</td>
+              <td class="px-5 py-3 font-mono">5 – 12 RPS</td>
+              <td class="px-5 py-3 font-mono">20 – 35 RPS</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">Kebutuhan Worker PHP-FPM</td>
+              <td class="px-5 py-3 font-mono">2 – 4 workers</td>
+              <td class="px-5 py-3 font-mono">6 – 10 workers</td>
+              <td class="px-5 py-3 font-mono">15 – 22 workers</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">Estimasi RAM Terpakai (App + DB)</td>
+              <td class="px-5 py-3 font-mono">~900 MB – 1,2 GB</td>
+              <td class="px-5 py-3 font-mono">~1,5 GB – 2,0 GB</td>
+              <td class="px-5 py-3 font-mono">~2,5 GB – 3,5 GB</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">Status vs Hasil Stress Test</td>
+              <td class="px-5 py-3 text-emerald-400">Aman lancar tanpa optimasi berat</td>
+              <td class="px-5 py-3 text-sky-400">Aman jika OPcache &amp; Gzip aktif</td>
+              <td class="px-5 py-3 text-amber-400">Wajib Redis Cache &amp; Optimasi `/`</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Hosting Calculation -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800">
+        <h2 class="text-sm font-bold text-white">Kalkulasi Spesifikasi Minimum Hosting (Target 1.500 Mahasiswa)</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Perbandingan paket hemat (minimum absolut) vs minimum aman vs recommended untuk puncak jam istirahat.</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-950/60 text-slate-400 uppercase text-[11px]">
+            <tr>
+              <th class="px-5 py-3">Komponen</th>
+              <th class="px-5 py-3">Minimum Ketat (Hemat)</th>
+              <th class="px-5 py-3 text-sky-400">Minimum Aman (Stabil)</th>
+              <th class="px-5 py-3 text-emerald-400">Recommended</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800 text-slate-200">
+            <tr>
+              <td class="px-5 py-3 font-semibold">CPU</td>
+              <td class="px-5 py-3 font-mono">2 vCPU</td>
+              <td class="px-5 py-3 font-mono text-sky-400">2 vCPU</td>
+              <td class="px-5 py-3 font-mono text-emerald-400">4 vCPU</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">RAM</td>
+              <td class="px-5 py-3 font-mono">2 GB RAM (wajib swap 2 GB)</td>
+              <td class="px-5 py-3 font-mono text-sky-400">4 GB RAM</td>
+              <td class="px-5 py-3 font-mono text-emerald-400">4 – 8 GB RAM</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">Storage</td>
+              <td class="px-5 py-3 font-mono">25 – 30 GB NVMe SSD</td>
+              <td class="px-5 py-3 font-mono text-sky-400">40 GB NVMe SSD</td>
+              <td class="px-5 py-3 font-mono text-emerald-400">50 – 60 GB NVMe SSD</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">Stack Production</td>
+              <td class="px-5 py-3">Nginx + PHP-FPM + OPcache + Redis</td>
+              <td class="px-5 py-3 text-sky-400">Nginx (Gzip) + PHP-FPM + Redis + MySQL</td>
+              <td class="px-5 py-3 text-emerald-400">Nginx (Gzip/Brotli) + PHP-FPM + Redis + MySQL</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-950/50 border-t border-slate-800 text-xs text-slate-300">
+        <strong>Wajib di Production:</strong> Set <code class="text-sky-400">APP_DEBUG=false</code>, aktifkan <strong>Gzip/Brotli</strong> di Nginx (kompresi payload 568 KB → ~80 KB), gunakan <strong>Redis</strong> untuk <code class="text-sky-400">CACHE_STORE</code> &amp; <code class="text-sky-400">SESSION_DRIVER</code>, serta cache query katalog `/`.
+      </div>
+    </section>
+  </main>
+</body>
+</html>

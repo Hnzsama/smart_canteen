@@ -34,7 +34,7 @@ export default function TenantRatings({
         <>
             <Head title="Ulasan & Rating Stand - Smart Canteen FEB" />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-8 w-full">
+            <div className="flex h-full flex-1 flex-col gap-4 sm:gap-6 p-3 sm:p-4 md:p-8 w-full">
                 <TenantPageHeader
                     icon={Star}
                     iconVariant="amber"
@@ -45,7 +45,7 @@ export default function TenantRatings({
                 {/* Rating Breakdown & Stats */}
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
                     {/* Left: Overall Score Card (4 cols) */}
-                    <div className="md:col-span-4 rounded-2xl border border-border/70 bg-card p-6 shadow-xs flex flex-col items-center justify-center text-center space-y-3">
+                    <div className="md:col-span-4 rounded-2xl border border-border/70 bg-card p-4 sm:p-6 shadow-xs flex flex-col items-center justify-center text-center space-y-3">
                         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                             Rata-Rata Kepuasan Pelanggan
                         </span>
@@ -94,7 +94,7 @@ export default function TenantRatings({
 
                     {/* Right: Reviews List (8 cols) */}
                     <div className="md:col-span-8 space-y-4">
-                        <div className="rounded-2xl border border-border/70 bg-card p-6 shadow-xs space-y-4">
+                        <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-6 shadow-xs space-y-4">
                             <h2 className="text-sm font-bold text-foreground flex items-center gap-2 border-b border-border/50 pb-3">
                                 <MessageSquare className="h-4 w-4 text-amber-500" />
                                 <span>Daftar Ulasan Masuk</span>
