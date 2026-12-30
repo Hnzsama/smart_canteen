@@ -229,7 +229,7 @@ export default function TenantSettings({ tenant }: Props) {
         <>
             <Head title={`Pengaturan Stand: ${tenant.name} - Smart Canteen FEB`} />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-8 w-full">
+            <div className="flex h-full flex-1 flex-col gap-4 sm:gap-6 p-3 sm:p-4 md:p-8 w-full">
                 <TenantPageHeader
                     icon={Store}
                     iconVariant="amber"
@@ -311,7 +311,7 @@ export default function TenantSettings({ tenant }: Props) {
                                     </div>
                                 </div>
 
-                                <div className="p-6 pt-8 space-y-4">
+                                <div className="p-4 sm:p-6 pt-8 space-y-4">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="space-y-1.5">
                                             <Label htmlFor="tenant-name" className="text-xs font-semibold">
@@ -377,7 +377,7 @@ export default function TenantSettings({ tenant }: Props) {
                             </div>
 
                             {/* Midtrans Cashless Gateway Configuration Card */}
-                            <div className="rounded-xl border border-border/70 bg-card p-5 sm:p-6 shadow-sm space-y-5">
+                            <div className="rounded-xl border border-border/70 bg-card p-4 sm:p-6 shadow-sm space-y-5">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4">
                                     <div className="space-y-0.5">
                                         <div className="flex items-center gap-2">
@@ -672,7 +672,7 @@ export default function TenantSettings({ tenant }: Props) {
                                 <Button
                                     type="submit"
                                     disabled={isSubmitting}
-                                    className={`h-10 px-6 gap-2 text-xs font-bold transition-all shadow-sm ${
+                                    className={`w-full sm:w-auto h-10 px-6 gap-2 text-xs font-bold transition-all shadow-sm ${
                                         isJustSaved
                                             ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                                             : 'bg-amber-500 hover:bg-amber-600 text-white'

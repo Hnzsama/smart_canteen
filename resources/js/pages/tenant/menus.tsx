@@ -198,7 +198,7 @@ export default function TenantMenus({
         <>
             <Head title="Kelola Katalog Menu Stand - Smart Canteen FEB" />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="flex h-full flex-1 flex-col gap-4 sm:gap-6 p-3 sm:p-4 md:p-6">
                 <TenantPageHeader
                     icon={Utensils}
                     iconVariant="primary"
@@ -232,18 +232,18 @@ export default function TenantMenus({
                 />
 
                 {/* Data Table */}
-                <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+                <div className="rounded-xl border border-border/70 bg-card p-3 sm:p-4 shadow-xs overflow-x-auto">
                     <DataTable columns={columns} data={menus} />
 
                     {/* Pagination Bar */}
                     {pagination && pagination.last_page > 1 && (
-                        <div className="flex items-center justify-between border-t border-border/50 pt-4 mt-4 text-xs text-muted-foreground">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-border/50 pt-4 mt-4 text-xs text-muted-foreground">
                             <div>
                                 Menampilkan <span className="font-semibold text-foreground">{pagination.from}</span> -{' '}
                                 <span className="font-semibold text-foreground">{pagination.to}</span> dari{' '}
                                 <span className="font-semibold text-foreground">{pagination.total}</span> menu
                             </div>
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                                 <Button
                                     variant="outline"
                                     size="sm"

@@ -137,7 +137,7 @@ export default function TenantCategories({ categories = [], filters = { search: 
         <>
             <Head title="Kelola Kategori Stand - Smart Canteen FEB" />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-8 w-full">
+            <div className="flex h-full flex-1 flex-col gap-4 sm:gap-6 p-3 sm:p-4 md:p-8 w-full">
                 <TenantPageHeader
                     icon={Layers}
                     iconVariant="violet"
@@ -157,7 +157,7 @@ export default function TenantCategories({ categories = [], filters = { search: 
 
                 {/* Filter & Table Container */}
                 <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs space-y-4">
-                    <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 max-w-sm">
+                    <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 w-full sm:max-w-sm">
                         <div className="relative w-full">
                             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input
