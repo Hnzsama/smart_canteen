@@ -8,11 +8,13 @@ use App\Http\Controllers\Admin\PaymentSettingController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Api\MidtransCallbackController;
+use App\Http\Controllers\AppReleaseController;
 use App\Http\Controllers\Auth\RegisteredTenantController;
 use App\Http\Controllers\Customer\CatalogController;
 use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\FavoriteController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
+use App\Http\Controllers\FcmTokenController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\Tenant\CategoryController as TenantCategoryController;
@@ -29,11 +31,25 @@ Route::post('api/midtrans/callback', [MidtransCallbackController::class, 'handle
     ->middleware('throttle:120,1')
     ->name('midtrans.callback');
 
+Route::get('api/app/version', [AppReleaseController::class, 'versionCheck'])
+    ->middleware('throttle:60,1')
+    ->name('api.app.version');
+Route::get('download/app', [AppReleaseController::class, 'downloadPage'])->name('app.download');
+Route::get('download/app/latest.apk', [AppReleaseController::class, 'downloadLatest'])
+    ->middleware('throttle:30,1')
+    ->name('app.download.latest');
+
 Route::middleware('guest')->group(function () {
     Route::get('register/tenant', [RegisteredTenantController::class, 'create'])->name('register.tenant');
     Route::post('register/tenant', [RegisteredTenantController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('register.tenant.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('user/fcm-token', [FcmTokenController::class, 'updateToken'])->name('fcm-token.update');
+    Route::delete('user/fcm-token', [FcmTokenController::class, 'removeToken'])->name('fcm-token.destroy');
+    Route::post('user/fcm-token/test', [FcmTokenController::class, 'testNotification'])->name('fcm-token.test');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -114,6 +130,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('payment-settings', [PaymentSettingController::class, 'index'])->name('payment-settings.index');
         Route::patch('payment-settings/methods/{paymentMethod}', [PaymentSettingController::class, 'updateMethod'])->name('payment-settings.update-method');
         Route::post('payment-settings/app-fee', [PaymentSettingController::class, 'updateAppFee'])->name('payment-settings.update-app-fee');
+
+        Route::get('app-releases', [AppReleaseController::class, 'adminIndex'])->name('app-releases.index');
+        Route::post('app-releases', [AppReleaseController::class, 'store'])->name('app-releases.store');
+        Route::delete('app-releases/{appRelease}', [AppReleaseController::class, 'destroy'])->name('app-releases.destroy');
     });
 
     // Tenant routes
