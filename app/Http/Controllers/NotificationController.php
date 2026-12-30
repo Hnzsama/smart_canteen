@@ -52,13 +52,13 @@ class NotificationController extends Controller
                     ->with(['user:id,name'])
                     ->latest('id')
                     ->take(30)
-                    ->get(['id', 'order_number', 'pickup_code', 'user_id', 'tenant_id', 'total_amount', 'payment_method', 'payment_status', 'status', 'updated_at'])
+                    ->get(['id', 'order_number', 'pickup_code', 'user_id', 'tenant_id', 'subtotal_amount', 'total_amount', 'payment_method', 'payment_status', 'status', 'updated_at'])
                     ->map(fn (Order $order) => [
                         'id' => $order->id,
                         'order_number' => $order->order_number,
                         'pickup_code' => $order->pickup_code,
                         'customer_name' => $order->user?->name ?? 'Mahasiswa',
-                        'total_amount' => (float) $order->total_amount,
+                        'total_amount' => (float) ($order->subtotal_amount > 0 ? $order->subtotal_amount : $order->total_amount),
                         'payment_method' => $order->payment_method->value,
                         'payment_status' => $order->payment_status->value,
                         'status' => $order->status->value,

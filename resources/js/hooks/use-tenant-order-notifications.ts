@@ -1,13 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
-import {
-    getNotificationPermission,
-    playExtendedOrderSound,
-    registerNotificationServiceWorker,
-    requestBrowserNotificationPermission,
-    showBrowserNotification,
-    subscribeToWebPush,
-} from '@/lib/browser-notifications';
 
 type PolledTenantOrder = {
     id: number;
@@ -47,35 +39,6 @@ export function useTenantOrderNotifications(isTenant: boolean, tenantId?: number
 
     useEffect(() => {
         if (!isTenant || !tenantId) return;
-
-        registerNotificationServiceWorker();
-
-        // Auto-request izin notifikasi browser (fallback pada klik pertama jika browser menahan prompt)
-        let gestureCleanup: (() => void) | null = null;
-        if (getNotificationPermission() === 'granted') {
-            void subscribeToWebPush();
-        } else if (getNotificationPermission() === 'default') {
-            void requestBrowserNotificationPermission().then((perm) => {
-                if (perm !== 'default' && gestureCleanup) {
-                    gestureCleanup();
-                    gestureCleanup = null;
-                }
-            });
-
-            const onFirstGesture = () => {
-                if (getNotificationPermission() === 'granted') {
-            void subscribeToWebPush();
-        } else if (getNotificationPermission() === 'default') {
-                    void requestBrowserNotificationPermission();
-                }
-                if (gestureCleanup) {
-                    gestureCleanup();
-                    gestureCleanup = null;
-                }
-            };
-            window.addEventListener('pointerdown', onFirstGesture, { once: true });
-            gestureCleanup = () => window.removeEventListener('pointerdown', onFirstGesture);
-        }
 
         if (activeTenantIdRef.current !== tenantId) {
             activeTenantIdRef.current = tenantId;
@@ -129,27 +92,14 @@ export function useTenantOrderNotifications(isTenant: boolean, tenantId?: number
 
                 if (newIncoming.length === 0) return;
 
-                if (isTenantSoundEnabled()) {
-                    void playExtendedOrderSound('tenant_new');
-                }
-
+                // Push notification & suara sudah ditangani terpusat oleh FCM (fcm.ts).
+                // Di sini cukup tampilkan in-app toast agar tidak terjadi notifikasi/suara ganda.
                 for (const order of newIncoming) {
                     const totalFormatted = new Intl.NumberFormat('id-ID').format(order.total_amount);
                     const methodLabel = order.payment_method === 'cash' ? 'Tunai (Verifikasi Kasir)' : 'Lunas (Cashless)';
-                    const title = `Pesanan Masuk #${order.order_number}`;
-                    const body = `${order.customer_name} • Rp${totalFormatted} • ${methodLabel}`;
-
-                    toast.success(title, {
-                        description: body,
+                    toast.success(`Pesanan Masuk #${order.order_number}`, {
+                        description: `${order.customer_name} • Rp${totalFormatted} • ${methodLabel}`,
                         duration: 8000,
-                    });
-
-                    void showBrowserNotification({
-                        title,
-                        body,
-                        tag: `tenant-order-${tenantId}-${order.id}`,
-                        url: '/tenant/orders',
-                        requireInteraction: true,
                     });
                 }
             } catch (err) {
@@ -173,9 +123,6 @@ export function useTenantOrderNotifications(isTenant: boolean, tenantId?: number
             cancelled = true;
             if (timerId !== null) window.clearTimeout(timerId);
             document.removeEventListener('visibilitychange', onVisibilityChange);
-            if (gestureCleanup) {
-                gestureCleanup();
-            }
         };
     }, [isTenant, tenantId]);
 }

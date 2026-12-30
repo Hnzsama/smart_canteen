@@ -8,7 +8,6 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Tenant;
-use App\Services\WebPushService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -167,8 +166,6 @@ class OrderController extends Controller
             }
 
             $order->update($updateData);
-
-            app(WebPushService::class)->notifyStudentOrderStatus($order, $newStatus);
 
             $toast = [
                 'type' => 'success',
@@ -341,10 +338,6 @@ class OrderController extends Controller
             }
 
             $order->update($updateData);
-
-            if (isset($updateData['status'])) {
-                app(WebPushService::class)->notifyStudentOrderStatus($order, $updateData['status']);
-            }
 
             $formattedTotal = 'Rp '.number_format($order->total_amount, 0, ',', '.');
             $toast = [

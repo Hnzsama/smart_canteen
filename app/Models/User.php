@@ -28,11 +28,12 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property string|null $fcm_token
  * @property Carbon|null $deleted_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'tenant_id', 'email_verified_at'])]
+#[Fillable(['name', 'email', 'password', 'tenant_id', 'email_verified_at', 'fcm_token'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -83,5 +84,13 @@ class User extends Authenticatable implements MustVerifyEmail
     public function favoriteMenus(): BelongsToMany
     {
         return $this->belongsToMany(Menu::class, 'favorites');
+    }
+
+    /**
+     * @return HasMany<UserFcmToken, $this>
+     */
+    public function fcmTokens(): HasMany
+    {
+        return $this->hasMany(UserFcmToken::class);
     }
 }

@@ -427,10 +427,6 @@ class MidtransService
             'paid_at' => now(),
             'status' => OrderStatus::Paid,
         ]);
-
-        $webPush = app(WebPushService::class);
-        $webPush->notifyTenantNewOrder($order);
-        $webPush->notifyStudentOrderStatus($order, OrderStatus::Paid);
     }
 
     /**

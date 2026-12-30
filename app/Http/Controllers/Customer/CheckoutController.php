@@ -13,7 +13,6 @@ use App\Models\OrderItem;
 use App\Models\PaymentMethod;
 use App\Models\Tenant;
 use App\Services\MidtransService;
-use App\Services\WebPushService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -239,10 +238,6 @@ class CheckoutController extends Controller
                 $createdOrder->update(['payment_details' => $fallbackDetails]);
                 $paymentInfo = $fallbackDetails;
             }
-        }
-
-        if ($createdOrder && $paymentMethodEnum === PaymentMethodEnum::Cash) {
-            app(WebPushService::class)->notifyTenantNewOrder($createdOrder);
         }
 
         $redirectUrl = route('orders.payment', $createdOrder->id);
